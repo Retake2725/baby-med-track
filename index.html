@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>寶寶用藥 & 觀察紀錄表</title>
+    <style>
+        :root {
+            --primary: #4a90e2;
+            --secondary: #f5f7fa;
+            --text: #333;
+            --success: #4CAF50;
+            --today-bg: #e3f2fd;
+            --today-border: #2196F3;
+        }
+
+        body {
+            font-family: "Microsoft JhengHei", -apple-system, BlinkMacSystemFont, sans-serif;
+            background-color: #f0f2f5;
+            margin: 0;
+            padding: 20px;
+            color: var(--text);
+            line-height: 1.5;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 20px;
+            background: white;
+            padding: 20px;
+            border-radius: 15px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+        }
+
+        h1 { margin: 0; font-size: 1.5rem; color: var(--primary); }
+        p.subtitle { margin: 5px 0 0; color: #666; font-size: 0.9rem; }
+
+        /* --- 照片按鈕 --- */
+        .image-ref-container { text-align: center; margin-bottom: 25px; }
+        .image-ref-btn {
+            display: inline-flex; align-items: center; gap: 10px; background: white; padding: 10px 25px; border-radius: 30px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1); cursor: pointer; transition: all 0.2s; font-weight: bold; color: var(--primary); border: 2px solid #e3f2fd;
+        }
+        .image-ref-btn:hover { background: #f0f2f5; transform: translateY(-2px); }
+        .modal-full-image { width: 100%; height: auto; border-radius: 8px; }
+
+        /* --- 日期卡片 --- */
+        .day-card {
+            background: white; border-radius: 15px; padding: 0 20px 20px 20px; margin-bottom: 20px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08); border: 2px solid transparent; overflow: hidden;
+        }
+        .day-card.is-today { border-color: var(--today-border); box-shadow: 0 4px 15px rgba(33, 150, 243, 0.2); }
+        .day-header {
+            background: #f8f9fa; margin: 0 -20px 15px -20px; padding: 12px 20px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #eee;
+        }
+        .day-card.is-today .day-header { background: var(--today-bg); color: #0d47a1; }
+        .date-title { font-size: 1.1rem; font-weight: bold; display: flex; align-items: center; gap: 8px; }
+        .today-badge { background: #FF5722; color: white; font-size: 0.75rem; padding: 2px 8px; border-radius: 10px; font-weight: normal; }
+
+        .time-row { display: flex; align-items: center; padding: 10px 0; border-bottom: 1px dashed #eee; }
+        .time-label { width: 70px; font-weight: bold; color: #555; font-size: 0.95rem; }
+        .check-group { display: flex; gap: 10px; flex-wrap: wrap; flex: 1; }
+        
+        /* Checkbox Styles */
+        .custom-checkbox { display: flex; align-items: center; cursor: pointer; user-select: none; background: #fff; padding: 6px 10px; border-radius: 8px; border: 1px solid #ddd; font-size: 0.9rem; transition: 0.2s; }
+        .custom-checkbox input { display: none; }
+        .checkmark { width: 18px; height: 18px; background: #fff; border: 2px solid #ccc; border-radius: 4px; margin-right: 6px; display: flex; align-items: center; justify-content: center; }
+        .checkmark::after { content: "✔"; color: white; font-size: 12px; display: none; }
+        .custom-checkbox input:checked + .checkmark { background: var(--success); border-color: var(--success); }
+        .custom-checkbox input:checked + .checkmark::after { display: block; }
+        .custom-checkbox.checked { background: #e8f5e9; border-color: #c8e6c9; color: #2e7d32; }
+
+        /* --- 新增：健康紀錄區 --- */
+        .note-section {
+            margin-top: 15px;
+            padding-top: 15px;
+            border-top: 2px solid #f0f2f5;
+        }
+        .note-label {
+            display: block; font-weight: bold; color: #666; margin-bottom: 8px; font-size: 0.95rem; display: flex; align-items: center; gap: 5px;
+        }
+        .health-note {
+            width: 100%;
+            height: 80px;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-family: inherit;
+            font-size: 0.95rem;
+            box-sizing: border-box;
+            resize: vertical;
+            background-color: #fafafa;
+            transition: 0.3s;
+        }
+        .health-note:focus {
+            outline: none;
+            border-color: var(--primary);
+            background-color: #fff;
+            box-shadow: 0 0 0 3px rgba(74, 144, 226, 0.1);
+        }
+        .health-note::placeholder { color: #ccc; }
+
+        /* --- 藥品卡片 --- */
+        .section-title { font-size: 1.2rem; margin: 30px 0 10px; display: flex; align-items: center; gap: 10px; color: #555; font-weight: bold; }
+        .med-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 15px; }
+        .med-card { background: white; border-radius: 12px; padding: 20px; cursor: pointer; border-left: 5px solid var(--primary); box-shadow: 0 2px 4px rgba(0,0,0,0.05); }
+        .med-card.powder { border-left-color: #2196F3; }
+        .med-card.syrup { border-left-color: #FF9800; }
+        .med-header { display: flex; justify-content: space-between; margin-bottom: 10px; }
+        .med-name { font-weight: bold; } .med-type { font-size: 0.8rem; background: #eee; padding: 2px 6px; border-radius: 4px; }
+
+        /* Modal */
+        .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1000; justify-content: center; align-items: center; }
+        .modal-content { background: white; width: 95%; max-width: 600px; padding: 25px; border-radius: 15px; max-height: 90vh; overflow-y: auto; position: relative; }
+        .close-btn { position: absolute; right: 15px; top: 15px; font-size: 1.8rem; background: none; border: none; cursor: pointer; z-index: 10; color: #666; }
+        .tag { display: inline-block; padding: 4px 8px; border-radius: 4px; font-size: 0.85rem; margin-right: 5px; margin-bottom: 5px; }
+        .tag.side-effect { background-color: #ffebee; color: #c62828; }
+        .tag.function { background-color: #e3f2fd; color: #1565c0; }
+        .modal-detail-item { margin-bottom: 15px; border-bottom: 1px solid #eee; padding-bottom: 10px; }
+        .label { font-weight: bold; color: var(--primary); display: block; margin-bottom: 5px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>💊 寶寶用藥 & 觀察紀錄</h1>
+        <p class="subtitle">就診日期：12/11 (3天份) | 順馨診所</p>
+    </header>
+
+    <div class="image-ref-container">
+        <div class="image-ref-btn" onclick="openImageModal()"><span>📷 點擊查看原始藥單照片</span></div>
+        <img id="source-photo" src="med-photo.jpg" style="display:none;" onerror="alert('請確認 med-photo.jpg 已放入資料夾')">
+    </div>
+
+    <div id="days-container"></div>
+
+    <div class="section-title">🥡 藥粉包 (混合服用)</div>
+    <div class="med-grid" id="powder-grid"></div>
+
+    <div class="section-title">🧴 藥水 (獨立分開)</div>
+    <div class="med-grid" id="syrup-grid"></div>
+
+    <div style="text-align: center; margin-top: 30px; color: #999; font-size: 0.8rem;">
+        ⚠️ 本工具僅供紀錄輔助，非醫療建議。資料將自動儲存於此裝置。
+    </div>
+</div>
+
+<div class="modal-overlay" id="modal">
+    <div class="modal-content">
+        <button class="close-btn" onclick="closeModal()">×</button>
+        <h2 id="modal-title" style="margin-top:0; margin-right: 30px;"></h2>
+        <div id="modal-body"></div>
+    </div>
+</div>
+
+<script>
+    const START_DATE = new Date(2025, 11, 11); // 2025/12/11
+    const TOTAL_DAYS = 3; 
+    const medicines = [
+        { code: "NIULACKMIN", name: "紐辣克敏", category: "powder", icon: "🥡", mainIngredient: "Lysozyme", symptoms: ["喉嚨發炎", "卡痰"], function: "溫和消炎、分解痰液", sideEffects: ["極少副作用"], tips: "輔助排痰" },
+        { code: "DEX-CTM", name: "得希敏", category: "powder", icon: "⚡", mainIngredient: "Dexamethasone + CTM", symptoms: ["嚴重流鼻水", "喉嚨腫痛"], function: "強效消炎、消腫", sideEffects: ["嗜睡", "口乾"], tips: "急性期效果好" },
+        { code: "ACTIN SOLUTION", name: "亞沛液 (白)", category: "syrup", icon: "🧴", mainIngredient: "Cyproheptadine", symptoms: ["流鼻水", "過敏"], function: "抗過敏、止鼻水", sideEffects: ["嗜睡(明顯)"], tips: "容易想睡，適合睡前" },
+        { code: "NOCOUGH SYRUP", name: "安咳 (深色)", category: "syrup", icon: "🍇", mainIngredient: "Noscapine", symptoms: ["咳嗽", "痰"], function: "鎮咳祛痰", sideEffects: ["輕微嗜睡"], tips: "多喝水助排痰" }
+    ];
+
+    function openImageModal() {
+        const title = document.getElementById('modal-title');
+        const body = document.getElementById('modal-body');
+        const src = document.getElementById('source-photo').src;
+        title.innerText = "原始藥單";
+        body.innerHTML = `<img src="${src}" class="modal-full-image" onerror="this.parentElement.innerHTML='<p style=\\'color:red;\\'>❌ 找不到圖片 med-photo.jpg</p>'">`;
+        document.getElementById('modal').style.display = 'flex';
+    }
+
+    function generateDays() {
+        const container = document.getElementById('days-container');
+        const todayStr = new Date().toDateString(); 
+
+        for (let i = 0; i < TOTAL_DAYS; i++) {
+            let currentDate = new Date(START_DATE);
+            currentDate.setDate(START_DATE.getDate() + i);
+            let dateString = `${currentDate.getMonth() + 1}/${currentDate.getDate()}`;
+            // ID 使用日期字串 (yyyy-mm-dd)
+            let dateId = currentDate.toISOString().split('T')[0];
+            let dayId = `date-${dateId}`; 
+            
+            let isToday = (currentDate.toDateString() === todayStr);
+            let todayBadge = isToday ? `<span class="today-badge">📍 今天</span>` : '';
+            let activeClass = isToday ? 'is-today' : '';
+
+            let html = `
+                <div class="day-card ${activeClass}">
+                    <div class="day-header">
+                        <div class="date-title">📅 ${dateString} (Day ${i+1}) ${todayBadge}</div>
+                    </div>
+                    <div class="time-row"><div class="time-label">🌞 早餐</div><div class="check-group">${createCheckbox(dayId, 'morning-powder', '🥡 藥粉')}${createCheckbox(dayId, 'morning-syrup', '🧴 藥水')}</div></div>
+                    <div class="time-row"><div class="time-label">🕛 午餐</div><div class="check-group">${createCheckbox(dayId, 'noon-powder', '🥡 藥粉')}${createCheckbox(dayId, 'noon-syrup', '🧴 藥水')}</div></div>
+                    <div class="time-row"><div class="time-label">🌙 晚餐</div><div class="check-group">${createCheckbox(dayId, 'night-powder', '🥡 藥粉')}${createCheckbox(dayId, 'night-syrup', '🧴 藥水')}</div></div>
+                    <div class="time-row" style="background-color:#fcfcfc"><div class="time-label">🛌 睡前</div><div class="check-group"><span style="color:#ccc; font-size:0.8rem; margin-right:5px; padding-top:6px;">(免藥粉)</span>${createCheckbox(dayId, 'bed-syrup', '🧴 藥水')}</div></div>
+                    
+                    <div class="note-section">
+                        <label class="note-label">📝 寶寶狀況紀錄 (體溫/症狀/便便)</label>
+                        <textarea class="health-note" id="note-${dateId}" 
+                            placeholder="例如：10:00 體溫37.5，食慾正常，咳嗽變少了..." 
+                            oninput="saveNote(this.id)"></textarea>
+                    </div>
+                </div>
+            `;
+            container.innerHTML += html;
+        }
+    }
+
+    function createCheckbox(datePrefix, type, labelText) {
+        let uniqueId = `${datePrefix}-${type}`;
+        return `<label class="custom-checkbox" id="lbl-${uniqueId}"><input type="checkbox" id="${uniqueId}" onchange="toggleCheck('${uniqueId}')"><div class="checkmark"></div>${labelText}</label>`;
+    }
+
+    function toggleCheck(uniqueId) {
+        const box = document.getElementById(uniqueId);
+        const lbl = document.getElementById('lbl-' + uniqueId);
+        if (box.checked) { lbl.classList.add('checked'); localStorage.setItem(uniqueId, 'true'); }
+        else { lbl.classList.remove('checked'); localStorage.removeItem(uniqueId); }
+    }
+
+    // 新增：儲存筆記功能
+    function saveNote(id) {
+        const val = document.getElementById(id).value;
+        localStorage.setItem(id, val);
+    }
+
+    function loadTracker() {
+        // 載入 Checkbox
+        document.querySelectorAll('input[type="checkbox"]').forEach(box => {
+            if (localStorage.getItem(box.id) === 'true') { box.checked = true; document.getElementById('lbl-' + box.id).classList.add('checked'); }
+        });
+        // 載入筆記 (Textarea)
+        document.querySelectorAll('textarea').forEach(txt => {
+            const savedNote = localStorage.getItem(txt.id);
+            if (savedNote) { txt.value = savedNote; }
+        });
+    }
+
+    function renderMeds() {
+        const pGrid = document.getElementById('powder-grid'); const sGrid = document.getElementById('syrup-grid');
+        medicines.forEach(med => {
+            const el = document.createElement('div'); el.className = `med-card ${med.category}`; el.onclick = () => openMedModal(med);
+            el.innerHTML = `<div class="med-header"><span class="med-name">${med.code}</span><span class="med-type">${med.icon} ${med.name}</span></div><div style="font-size:0.9rem; color:#666">🎯 ${med.symptoms.join('、')}</div>`;
+            (med.category === 'powder' ? pGrid : sGrid).appendChild(el);
+        });
+    }
+
+    function openMedModal(med) {
+        document.getElementById('modal-title').innerText = med.name;
+        document.getElementById('modal-body').innerHTML = `
+            <div class="modal-detail-item"><span class="label">💊 成分</span>${med.mainIngredient}</div>
+            <div class="modal-detail-item"><span class="label">🛠️ 作用</span>${med.function}</div>
+            <div class="modal-detail-item"><span class="label">🤒 症狀</span>${med.symptoms.map(s=>`<span class="tag function">${s}</span>`).join('')}</div>
+            <div class="modal-detail-item"><span class="label">⚠️ 副作用</span>${med.sideEffects.map(e=>`<span class="tag side-effect">${e}</span>`).join('')}</div>
+            <div class="modal-detail-item" style="background:#f9f9f9; padding:10px;"><span class="label">💡 叮嚀</span>${med.tips}</div>
+        `;
+        document.getElementById('modal').style.display = 'flex';
+    }
+    function closeModal() { document.getElementById('modal').style.display = 'none'; }
+    window.onclick = e => { if(e.target == document.getElementById('modal')) closeModal(); }
+
+    generateDays();
+    renderMeds();
+    loadTracker();
+</script>
+</body>
+</html>
